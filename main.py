@@ -8,7 +8,7 @@ D=[(1,-1),(1,1),(-1,-1),(-1,1)]
 S=[[ix(R[i]+a,C[i]+b)for a,b in D]for i in Q]
 J=[[ix(R[i]+2*a,C[i]+2*b)for a,b in D]for i in Q]
 DR=[0,(0,1),range(4),(2,3),range(4)]
-def own(p,s):return p<3 if s==0 else p>2
+def own(p,s):return p<3 if s<1 else p>2
 def dfs(b,x,p,ds,h,u,sd):
  e=0
  for d in ds:
@@ -101,7 +101,7 @@ def search(b,sd,dep,al,be,nc,ply):
  return best
 def parse(ms):return[ix(int(ms[i+1])-1,ord(ms[i])-97)for i in range(0,len(ms),2)]
 def choose(pos,legal):
- if len(legal)==1:return legal[0]
+ if len(legal)<2:return legal[0]
  s0,s1,s2=pos.split();sd=1-(s1=="b");nc=int(s2)
  b=[".bBwW".index(ch)for ch in s0]
  pairs=[(parse(m),m)for m in legal]
