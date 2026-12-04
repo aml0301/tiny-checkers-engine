@@ -1,64 +1,65 @@
-import json,os,sys,urllib.request as W,urllib.error as E
+import json,os,sys,urllib.request as W
 U=os.getenv("MAKEFUN_ENV_URL")or sys.exit()
 Q=range(32)
 R=[i//4 for i in Q]
 C=[i%4*2+i//4%2 for i in Q]
-def ix(r,c):return r*4+c//2 if 0<=r<8 and 0<=c<8 and(r+c)%2==0 else-1
+def ix(r,c):return r*4+c//2 if 0<=r<8 and 0<=c<8 and(r+c)%2<1 else-1
 D=[(1,-1),(1,1),(-1,-1),(-1,1)]
 S=[[ix(R[i]+a,C[i]+b)for a,b in D]for i in Q]
 J=[[ix(R[i]+2*a,C[i]+2*b)for a,b in D]for i in Q]
+MID={(i,J[i][d]):S[i][d]for i in Q for d in range(4)if J[i][d]>=0}
 DR=[0,(0,1),range(4),(2,3),range(4)]
-def own(p,s):return p<3 if s<1 else p>2
 def dfs(b,x,p,ds,h,u,sd):
  e=0
  for d in ds:
   m=S[x][d];l=J[x][d]
-  if l<0 or m<0:continue
+  if l|m<0:continue
   q=b[m]
-  if q==0 or own(q,sd)or b[l]!=0:continue
+  if not q or q//3==sd or b[l]:continue
   e=1;nb=b[:];nb[x]=0;nb[m]=0;nb[l]=p
-  if(p==1 and R[l]==7)or(p==3 and R[l]==0):u.append(h+[l])
+  if(p<2 and R[l]>6)or(p==3 and R[l]<1):u.append(h+[l])
   else:dfs(nb,l,p,ds,h+[l],u,sd)
  if not e and len(h)>1:u.append(h)
 def caps(b,sd):
  u=[]
  for i,p in enumerate(b):
-  if p and own(p,sd):dfs(b,i,p,DR[p],[i],u,sd)
+  if p and p//3==sd:dfs(b,i,p,DR[p],[i],u,sd)
  return u
-def quiet(b,sd):
+def quiet(b,sd,o=0):
  u=[]
  for i,p in enumerate(b):
-  if p and own(p,sd):
+  if p and p//3==sd:
    for d in DR[p]:
     t=S[i][d]
-    if t>=0 and b[t]==0:u.append([i,t])
+    if t>=0 and b[t]==0:
+     if o:return 1
+     u.append([i,t])
  return u
 def apply(b,mv):
  nb=b[:];p=nb[mv[0]];nb[mv[0]]=0;cap=0
  for a,z in zip(mv,mv[1:]):
-  if abs(R[a]-R[z])==2:cap=1;nb[ix((R[a]+R[z])//2,(C[a]+C[z])//2)]=0
- if p==1 and R[mv[-1]]==7:p=2
- if p==3 and R[mv[-1]]==0:p=4
+  if abs(R[a]-R[z])>1:cap=1;nb[MID[a,z]]=0
+ p+=(p<2 and R[mv[-1]]>6)or(p==3 and R[mv[-1]]<1)
  nb[mv[-1]]=p
  return nb,cap
-PB=[100+r*6+(c in(2,3,4,5))*4+(r==6)*14+(r==0)*3 for r,c in zip(R,C)]
+PB=[100+r*6+(1<c<6)*4+(r>5)*14+(r<1)*3 for r,c in zip(R,C)]
 PK=[300+(min(c,7-c)+min(r,7-r))*3 for r,c in zip(R,C)]
 def ev(b,sd):
  s=0
  for i,p in enumerate(b):
-  if p:s+=(PB[i]if p==1 else PK[i])if p<3 else-(PB[31-i]if p==3 else PK[i])
- return s if sd==0 else-s
-NODES=[0];BUDGET=17000;MATE=100000
-TT={};H={};K=[[0,0]for _ in range(64)]
+  if p:s+=(PB[i]if p<2 else PK[i])if p<3 else-(PB[31-i]if p==3 else PK[i])
+ return s if sd<1 else-s
+NODES=[0];BUDGET=17000;MATE=10**5
+TT={};H={};K=[[0,0]]*64
 class Out(Exception):pass
 def oscore(b,mv,ttm,ply):
  t=tuple(mv)
- if ttm and t==ttm:return 10**6
+ if t==ttm:return 10**6
  v=0
  for a,z in zip(mv,mv[1:]):
-  if abs(R[a]-R[z])==2:v+=(300 if b[ix((R[a]+R[z])//2,(C[a]+C[z])//2)]in(2,4)else 100)*10
+  if abs(R[a]-R[z])>1:v+=1000+2000*(b[MID[a,z]]%2<1)
  p=b[mv[0]]
- if(p==1 and R[mv[-1]]==7)or(p==3 and R[mv[-1]]==0):v+=500
+ if(p<2 and R[mv[-1]]>6)or(p==3 and R[mv[-1]]<1):v+=500
  if t==K[ply][0]:v+=9000
  elif t==K[ply][1]:v+=8000
  return v+H.get((mv[0],mv[-1]),0)
@@ -78,7 +79,7 @@ def search(b,sd,dep,al,be,nc,ply):
  cs=caps(b,sd)
  if dep<=0:
   if not cs:
-   if not quiet(b,sd):return-MATE+ply
+   if not quiet(b,sd,1):return-MATE+ply
    return ev(b,sd)
   mvs=cs;nd=0
  else:
@@ -86,9 +87,14 @@ def search(b,sd,dep,al,be,nc,ply):
   if not mvs:return-MATE+ply
   nd=dep-1
  if len(mvs)>1:mvs.sort(key=lambda m:-oscore(b,m,ttm,ply))
- best=-MATE;bm=mvs[0];a0=al
+ best=-MATE;bm=mvs[0];a0=al;f=1
  for mv in mvs:
-  nb,cap=apply(b,mv);sc=-search(nb,1-sd,nd,-be,-al,0 if cap else nc+1,ply+1)
+  nb,cap=apply(b,mv);nn=(nc+1)*(1-cap)
+  if f:sc=-search(nb,1-sd,nd,-be,-al,nn,ply+1)
+  else:
+   sc=-search(nb,1-sd,nd,-al-1,-al,nn,ply+1)
+   if al<sc<be:sc=-search(nb,1-sd,nd,-be,-al,nn,ply+1)
+  f=0
   if sc>best:best=sc;bm=mv
   if best>al:al=best
   if al>=be:
@@ -101,26 +107,27 @@ def search(b,sd,dep,al,be,nc,ply):
  return best
 def parse(ms):return[ix(int(ms[i+1])-1,ord(ms[i])-97)for i in range(0,len(ms),2)]
 def choose(pos,legal):
- if len(legal)<2:return legal[0]
- s0,s1,s2=pos.split();sd=1-(s1=="b");nc=int(s2)
- b=[".bBwW".index(ch)for ch in s0]
+ if len(legal)==1:return legal[0]
+ s0,s1,s2=pos.split();sd=s1!="b";nc=int(s2)
+ b=list(map(".bBwW".index,s0))
  pairs=[(parse(m),m)for m in legal]
  pairs.sort(key=lambda t:-oscore(b,t[0],0,0))
- best=pairs[0][1];NODES[0]=0;TT.clear();H.clear()
- for i in range(64):K[i]=[0,0]
+ best=pairs[0][1];NODES[0]=0;H.clear()
+ if len(TT)>2e5:TT.clear()
+ K[:]=[[0,0]]*64
  for dep in range(1,13):
   try:
    al=-MATE-1;cur=best;bs=-MATE-1
    for mv,ms in pairs:
-    nb,cap=apply(b,mv);sc=-search(nb,1-sd,dep-1,-MATE-1,-al,0 if cap else nc+1,1)
+    nb,cap=apply(b,mv);sc=-search(nb,1-sd,dep-1,-MATE-1,-al,(nc+1)*(1-cap),1)
     if sc>bs:bs=sc;cur=ms
     if sc>al:al=sc
    best=cur
-   pairs.sort(key=lambda t:0 if t[1]==best else 1)
+   pairs.sort(key=lambda t:t[1]!=best)
   except Out:break
  return best
 def post(p,o):
- r=W.Request(U+p,data=json.dumps(o).encode(),headers={"content-type":"application/json"})
+ r=W.Request(U+p,json.dumps(o).encode(),{"content-type":"application/json"})
  with W.urlopen(r)as x:return json.load(x)
 while True:
  g=post("/game",{})
@@ -129,4 +136,4 @@ while True:
   try:mv=choose(g["position"],g["legal_moves"])
   except Exception:mv=g["legal_moves"][0]
   try:g=post("/move",{"game":g["game"],"move":mv})
-  except E.HTTPError:g=post("/move",{"game":g["game"],"move":g["legal_moves"][0]})
+  except Exception:g=post("/move",{"game":g["game"],"move":g["legal_moves"][0]})
