@@ -16,8 +16,7 @@ def dfs(b,x,p,ds,h,u,sd):
   if l|m<0:continue
   q=b[m]
   if not q or q//3==sd or b[l]:continue
-  e=1;nb=b[:];nb[x]=0;nb[m]=0;nb[l]=p
-  nh=h+[l]
+  e=1;nb=b[:];nb[x]=0;nb[m]=0;nb[l]=p;nh=h+[l]
   if(p<2 and R[l]>6)or(p==3 and R[l]<1):u.append(nh)
   else:dfs(nb,l,p,ds,nh,u,sd)
  if not e and len(h)>1:u.append(h)
@@ -40,9 +39,8 @@ def apply(b,mv):
  nb=b[:];p=nb[mv[0]];nb[mv[0]]=0;cap=0
  for a,z in zip(mv,mv[1:]):
   if abs(R[a]-R[z])>1:cap=1;nb[MID[a,z]]=0
- last=mv[-1]
- p+=(p<2 and R[last]>6)or(p==3 and R[last]<1)
- nb[last]=p
+ p+=(p<2 and R[mv[-1]]>6)or(p==3 and R[mv[-1]]<1)
+ nb[mv[-1]]=p
  return nb,cap
 PB=[100+r*6+(1<c<6)*4+(r>5)*14+(r<1)*3 for r,c in zip(R,C)]
 PK=[300+(min(c,7-c)+min(r,7-r))*3 for r,c in zip(R,C)]
@@ -76,9 +74,8 @@ def search(b,sd,dep,al,be,nc,ply):
  if dep>0:
   ky=(bytes(b),sd,nc);e=TT.get(ky)
   if e:
-   ttm=e[3]
+   ttm=e[3];fl=e[2]
    if e[0]>=dep:
-    fl=e[2]
     if fl==0:return e[1]
     if fl==1 and e[1]>=be:return e[1]
     if fl==2 and e[1]<=al:return e[1]
