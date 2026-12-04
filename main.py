@@ -90,7 +90,7 @@ def search(b,sd,dep,al,be,nc,ply):
   if not mvs:return-MATE+ply
   nd=dep-1
  if len(mvs)>1:mvs.sort(key=lambda m:-oscore(b,m,ttm,ply))
- best=-MATE;bm=mvs[0];a0=al;f=1
+ bv=-MATE;bmove=mvs[0];a0=al;f=1
  for mv in mvs:
   nb,cap=apply(b,mv);nn=(nc+1)*(1-cap)
   if f:sc=-search(nb,1-sd,nd,-be,-al,nn,ply+1)
@@ -98,16 +98,16 @@ def search(b,sd,dep,al,be,nc,ply):
    sc=-search(nb,1-sd,nd,-al-1,-al,nn,ply+1)
    if al<sc<be:sc=-search(nb,1-sd,nd,-be,-al,nn,ply+1)
   f=0
-  if sc>best:best=sc;bm=mv
-  if best>al:al=best
+  if sc>bv:bv=sc;bmove=mv
+  if bv>al:al=bv
   if al>=be:
    if not cap:
     t=tuple(mv)
     if t!=K[ply][0]:K[ply]=[t,K[ply][0]]
     k=(mv[0],mv[-1]);H[k]=H.get(k,0)+dep*dep
    break
- if dep>0:TT[ky]=(dep,best,(best>=be)+(best<=a0)*2,tuple(bm))
- return best
+ if dep>0:TT[ky]=(dep,bv,(bv>=be)+(bv<=a0)*2,tuple(bmove))
+ return bv
 def parse(ms):return[ix(int(ms[i+1])-1,ord(ms[i])-97)for i in range(0,len(ms),2)]
 def choose(pos,legal):
  if len(legal)==1:return legal[0]
@@ -129,14 +129,15 @@ def choose(pos,legal):
    pairs.sort(key=lambda t:t[1]!=best)
   except Out:break
  return best
-def post(p,o):
- r=W.Request(U+p,json.dumps(o).encode(),{"content-type":"application/json"})
- with W.urlopen(r)as x:return json.load(x)
+def post(path,obj):
+ req=W.Request(U+path,json.dumps(obj).encode(),{"content-type":"application/json"})
+ with W.urlopen(req)as resp:return json.load(resp)
 while True:
  g=post("/game",{})
  if g.get("status")=="done":break
  while g.get("status")=="your_move":
-  try:mv=choose(g["position"],g["legal_moves"])
-  except Exception:mv=g["legal_moves"][0]
+  lm=g["legal_moves"]
+  try:mv=choose(g["position"],lm)
+  except Exception:mv=lm[0]
   try:g=post("/move",{"game":g["game"],"move":mv})
-  except Exception:g=post("/move",{"game":g["game"],"move":g["legal_moves"][0]})
+  except Exception:g=post("/move",{"game":g["game"],"move":lm[0]})
