@@ -31,7 +31,7 @@ def quiet(b,sd,o=0):
   if p and p//3==sd:
    for d in DR[p]:
     t=S[i][d]
-    if t>=0 and b[t]==0:
+    if t>=0 and not b[t]:
      if o:return 1
      u.append([i,t])
  return u
@@ -39,15 +39,18 @@ def apply(b,mv):
  nb=b[:];p=nb[mv[0]];nb[mv[0]]=0;cap=0
  for a,z in zip(mv,mv[1:]):
   if abs(R[a]-R[z])>1:cap=1;nb[MID[a,z]]=0
- p+=(p<2 and R[mv[-1]]>6)or(p==3 and R[mv[-1]]<1)
- nb[mv[-1]]=p
+ last=mv[-1]
+ p+=(p<2 and R[last]>6)or(p==3 and R[last]<1)
+ nb[last]=p
  return nb,cap
 PB=[100+r*6+(1<c<6)*4+(r>5)*14+(r<1)*3 for r,c in zip(R,C)]
 PK=[300+(min(c,7-c)+min(r,7-r))*3 for r,c in zip(R,C)]
 def ev(b,sd):
  s=0
  for i,p in enumerate(b):
-  if p:s+=(PB[i]if p<2 else PK[i])if p<3 else-(PB[31-i]if p==3 else PK[i])
+  if p<3:
+   if p:s+=PB[i]if p<2 else PK[i]
+  else:s-=PB[31-i]if p==3 else PK[i]
  return s if sd<1 else-s
 NODES=[0];BUDGET=17000;MATE=10**5
 TT={};H={};K=[[0,0]]*64
@@ -57,11 +60,12 @@ def oscore(b,mv,ttm,ply):
  if t==ttm:return 10**6
  v=0
  for a,z in zip(mv,mv[1:]):
-  if abs(R[a]-R[z])>1:v+=1000+2000*(b[MID[a,z]]%2<1)
+  if abs(R[a]-R[z])>1:v+=3000-2000*(b[MID[a,z]]%2)
  p=b[mv[0]]
  if(p<2 and R[mv[-1]]>6)or(p==3 and R[mv[-1]]<1):v+=500
- if t==K[ply][0]:v+=9000
- elif t==K[ply][1]:v+=8000
+ kk=K[ply]
+ if t==kk[0]:v+=9000
+ elif t==kk[1]:v+=8000
  return v+H.get((mv[0],mv[-1]),0)
 def search(b,sd,dep,al,be,nc,ply):
  NODES[0]+=1
