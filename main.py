@@ -17,8 +17,9 @@ def dfs(b,x,p,ds,h,u,sd):
   q=b[m]
   if not q or q//3==sd or b[l]:continue
   e=1;nb=b[:];nb[x]=0;nb[m]=0;nb[l]=p
-  if(p<2 and R[l]>6)or(p==3 and R[l]<1):u.append(h+[l])
-  else:dfs(nb,l,p,ds,h+[l],u,sd)
+  nh=h+[l]
+  if(p<2 and R[l]>6)or(p==3 and R[l]<1):u.append(nh)
+  else:dfs(nb,l,p,ds,nh,u,sd)
  if not e and len(h)>1:u.append(h)
 def caps(b,sd):
  u=[]
@@ -77,9 +78,10 @@ def search(b,sd,dep,al,be,nc,ply):
   if e:
    ttm=e[3]
    if e[0]>=dep:
-    if e[2]==0:return e[1]
-    if e[2]==1 and e[1]>=be:return e[1]
-    if e[2]==2 and e[1]<=al:return e[1]
+    fl=e[2]
+    if fl==0:return e[1]
+    if fl==1 and e[1]>=be:return e[1]
+    if fl==2 and e[1]<=al:return e[1]
  cs=caps(b,sd)
  if dep<=0:
   if not cs:
